@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ro">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>SafetyLoop — fără conexiune la server</title>
+    <style>
+      :root {
+        --bg: #f6f7f9;
+        --surface: #ffffff;
+        --border: #e2e6ec;
+        --text: #0f172a;
+        --muted: #64748b;
+        --brand: #0f766e;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0b1120;
+          --surface: #131c2e;
+          --border: #263349;
+          --text: #e8eef7;
+          --muted: #94a3b8;
+        }
+      }
+      * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px calc(24px + env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) calc(24px + env(safe-area-inset-left));
+        background: var(--bg);
+        color: var(--text);
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        line-height: 1.55;
+      }
+      .card { width: 100%; max-width: 380px; text-align: center; }
+      .logo {
+        width: 56px; height: 56px; margin: 0 auto 16px;
+        display: flex; align-items: center; justify-content: center;
+        border-radius: 16px; background: var(--brand);
+        color: #fff; font-weight: 700; font-size: 20px;
+      }
+      h1 { font-size: 20px; margin: 0 0 8px; }
+      p { color: var(--muted); font-size: 15px; margin: 0 0 16px; }
+      .url {
+        display: block; word-break: break-all;
+        background: var(--surface); border: 1px solid var(--border);
+        border-radius: 10px; padding: 10px 12px; margin: 0 0 20px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 13px; color: var(--text);
+      }
+      button {
+        width: 100%; min-height: 48px; border: 0; border-radius: 12px;
+        background: var(--brand); color: #fff;
+        font-size: 16px; font-weight: 600; font-family: inherit;
+        cursor: pointer;
+      }
+      button:active { opacity: .85; }
+      details {
+        margin-top: 22px; text-align: left;
+        background: var(--surface); border: 1px solid var(--border);
+        border-radius: 12px; padding: 12px 14px;
+      }
+      summary { cursor: pointer; font-size: 14px; font-weight: 600; }
+      details ul { margin: 10px 0 0; padding-left: 18px; }
+      details li { color: var(--muted); font-size: 14px; margin-bottom: 8px; }
+      code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 13px; background: var(--bg);
+        padding: 1px 5px; border-radius: 5px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <div class="logo">SL</div>
+      <h1>Nu pot contacta serverul</h1>
+      <p>Aplicația nu a reușit să încarce SafetyLoop de la adresa configurată.</p>
+
+      <span class="url" id="server-url">se încarcă…</span>
+
+      <button onclick="location.reload()">Încearcă din nou</button>
+
+      <details>
+        <summary>Cauze frecvente</summary>
+        <ul>
+          <li>Serverul Next.js nu rulează. Pornește-l cu <code>npm run dev</code> în proiectul web.</li>
+          <li>Telefonul nu e pe aceeași rețea Wi-Fi cu calculatorul.</li>
+          <li>Adresa este <code>localhost</code>. Pe telefon, asta înseamnă telefonul însuși — ai nevoie de IP-ul calculatorului.</li>
+          <li>Serverul ascultă doar pe <code>127.0.0.1</code>. Pornește-l cu <code>-H 0.0.0.0</code> ca să accepte conexiuni din rețea.</li>
+          <li>Firewall-ul calculatorului blochează portul 3000.</li>
+        </ul>
+      </details>
+    </div>
+
+    <script>
+      // Capacitor scrie configurația efectivă în assets la `cap sync`;
+      // o citim ca să arătăm exact adresa cu care a fost construit APK-ul.
+      fetch("capacitor.config.json")
+        .then((r) => r.json())
+        .then((c) => {
+          document.getElementById("server-url").textContent =
+            c?.server?.url || "(neconfigurat)";
+        })
+        .catch(() => {
+          document.getElementById("server-url").textContent =
+            "(nu am putut citi configurația)";
+        });
+    </script>
+  </body>
+</html>

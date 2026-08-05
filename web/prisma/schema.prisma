@@ -1,0 +1,345 @@
+// SafetyLoop — inspection, audit & HSEQ reporting platform
+//
+// Design notes that matter:
+//  * A Template holds mutable metadata; TemplateVersion holds an immutable JSON
+//    snapshot of the checklist body. An Inspection binds to a TemplateVersion, so
+//    editing a template can never retroactively alter a submitted inspection.
+//    (PRD §5, "critical rule — template versioning".)
+//  * Responses are stored as rows (not one JSON blob) so the dashboard can run
+//    real aggregate queries — "top failing questions" is a GROUP BY, not a scan.
+//  * Media is base64 in the DB. Fine for local/demo scale; §9.2 of the PRD calls
+//    out object storage + lifecycle tiering as the production answer.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------- tenancy
+
+model Org {
+  id           String   @id @default(cuid())
+  name         String
+  logoText     String   @default("SL")
+  primaryColor String   @default("#0f766e")
+  createdAt    DateTime @default(now())
+
+  users         User[]
+  sites         Site[]
+  templates     Template[]
+  inspections   Inspection[]
+  actions       Action[]
+  notifications Notification[]
+}
+
+model Site {
+  id        String   @id @default(cuid())
+  orgId     String
+  org       Org      @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  name      String
+  code      String?
+  parentId  String?
+  parent    Site?    @relation("SiteTree", fields: [parentId], references: [id])
+  children  Site[]   @relation("SiteTree")
+  createdAt DateTime @default(now())
+
+  inspections Inspection[]
+
+  @@index([orgId])
+}
+
+model User {
+  id       String @id @default(cuid())
+  orgId    String
+  org      Org    @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  name     String
+  email    String @unique
+  /// Login handle. Separate from email so people can sign in as "admin".
+  username String @unique
+  /// scrypt, stored as "salt:derivedKey" — see src/lib/auth.ts
+  passwordHash String
+  /// ADMIN (everything incl. user management) | EXPERT (templates, dashboard,
+  /// verification) | USER (runs inspections, works their own actions)
+  role        String   @default("USER")
+  avatarColor String   @default("#0f766e")
+  active      Boolean  @default(true)
+  /// Set when an admin creates or resets an account; the UI nags until changed.
+  mustChangePassword Boolean   @default(false)
+  lastLoginAt        DateTime?
+  createdAt          DateTime  @default(now())
+
+  sessions Session[]
+
+  inspections     Inspection[]    @relation("Inspector")
+  assignedActions Action[]        @relation("Assignee")
+  raisedActions   Action[]        @relation("Raiser")
+  comments        ActionComment[]
+  notifications   Notification[]
+
+  @@index([orgId])
+}
+
+/// Server-side session. Storing sessions rather than signing a stateless cookie
+/// means an admin can revoke access immediately — deactivating a user has to
+/// take effect now, not whenever their token happens to expire.
+model Session {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+  userAgent String   @default("")
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+// ---------------------------------------------------------------- templates
+
+model Template {
+  id          String   @id @default(cuid())
+  orgId       String
+  org         Org      @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  title       String
+  description String   @default("")
+  category    String   @default("General")
+  icon        String   @default("clipboard-check")
+  archived    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  versions TemplateVersion[]
+
+  @@index([orgId])
+}
+
+model TemplateVersion {
+  id         String   @id @default(cuid())
+  templateId String
+  template   Template @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  version    Int
+  // JSON: { sections: Section[], scoring: { enabled, passThreshold } }
+  // Stored as String because SQLite has no native JSON column.
+  bodyJson   String
+  published  Boolean  @default(true)
+  changeNote String   @default("")
+  createdAt  DateTime @default(now())
+
+  inspections Inspection[]
+
+  @@unique([templateId, version])
+  @@index([templateId])
+}
+
+// ---------------------------------------------------------------- inspections
+
+model Inspection {
+  id    String @id // client-generated UUID so offline drafts keep identity through sync
+  orgId String
+  org   Org    @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  templateId        String
+  templateVersionId String
+  templateVersion   TemplateVersion @relation(fields: [templateVersionId], references: [id])
+  templateTitle     String // snapshot: survives template rename
+  templateCategory  String          @default("General")
+
+  siteId   String?
+  site     Site?   @relation(fields: [siteId], references: [id])
+  siteName String  @default("")
+
+  inspectorId   String
+  inspector     User   @relation("Inspector", fields: [inspectorId], references: [id])
+  inspectorName String
+
+  status      String    @default("SUBMITTED") // SUBMITTED | AMENDED
+  startedAt   DateTime
+  submittedAt DateTime  @default(now())
+  syncedAt    DateTime  @default(now())
+
+  // Scoring — null when the template has scoring disabled
+  score        Float?
+  maxScore     Float?
+  scorePercent Float?
+  passed       Boolean?
+
+  latitude  Float?
+  longitude Float?
+  device    String @default("")
+
+  // Amendment chain (PRD IC-16: submitted inspections are immutable)
+  amendsId   String?
+  amends     Inspection?  @relation("Amendments", fields: [amendsId], references: [id])
+  amendedBy  Inspection[] @relation("Amendments")
+  amendNote  String       @default("")
+
+  responses     Response[]
+  signatures    Signature[]
+  actions       Action[]
+  notifications Notification[]
+
+  @@index([orgId, submittedAt])
+  @@index([templateId])
+  @@index([siteId])
+  @@index([inspectorId])
+}
+
+model Response {
+  id           String     @id @default(cuid())
+  inspectionId String
+  inspection   Inspection @relation(fields: [inspectionId], references: [id], onDelete: Cascade)
+
+  // Denormalised question snapshot so a report renders without the template
+  sectionId    String
+  sectionTitle String
+  questionId   String
+  questionText String
+  questionType String
+  order        Int    @default(0)
+
+  valueJson String  @default("null") // the answer, JSON-encoded
+  label     String  @default("") // human-readable answer for reports/exports
+  notes     String  @default("")
+  isFailure Boolean @default(false)
+  isNA      Boolean @default(false)
+  score     Float?
+  maxScore  Float?
+
+  media  Media[]
+  action Action?
+
+  @@index([inspectionId])
+  @@index([questionId, isFailure])
+}
+
+model Media {
+  id         String   @id @default(cuid())
+  responseId String?
+  response   Response? @relation(fields: [responseId], references: [id], onDelete: Cascade)
+  actionId   String?
+  action     Action?   @relation(fields: [actionId], references: [id], onDelete: Cascade)
+  kind       String    @default("photo") // photo | file
+  dataUrl    String // base64 data URL, compressed client-side before sync
+  caption    String    @default("")
+  width      Int       @default(0)
+  height     Int       @default(0)
+  createdAt  DateTime  @default(now())
+
+  @@index([responseId])
+  @@index([actionId])
+}
+
+model Signature {
+  id           String     @id @default(cuid())
+  inspectionId String
+  inspection   Inspection @relation(fields: [inspectionId], references: [id], onDelete: Cascade)
+  role         String     @default("Inspector") // Inspector | Client | Contractor | Witness
+  signerName   String
+  dataUrl      String
+  signedAt     DateTime   @default(now())
+
+  @@index([inspectionId])
+}
+
+// ---------------------------------------------------------------- actions
+
+model Action {
+  id    String @id @default(cuid())
+  orgId String
+  org   Org    @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  title       String
+  description String @default("")
+  priority    String @default("MEDIUM") // LOW | MEDIUM | HIGH | CRITICAL
+  status      String @default("OPEN") // OPEN | IN_PROGRESS | COMPLETED | VERIFIED | REJECTED
+
+  // Provenance — null for ad-hoc actions raised outside an inspection (CA-7)
+  inspectionId String?
+  inspection   Inspection? @relation(fields: [inspectionId], references: [id], onDelete: SetNull)
+  responseId   String?     @unique
+  response     Response?   @relation(fields: [responseId], references: [id], onDelete: SetNull)
+  questionText String      @default("")
+
+  siteName String @default("")
+
+  assigneeId   String?
+  assignee     User?   @relation("Assignee", fields: [assigneeId], references: [id])
+  assigneeName String  @default("")
+
+  createdById   String
+  createdBy     User   @relation("Raiser", fields: [createdById], references: [id])
+  createdByName String
+
+  dueDate     DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  completedAt DateTime?
+  closedAt    DateTime?
+
+  closureNote String @default("")
+
+  media         Media[]
+  comments      ActionComment[]
+  notifications Notification[]
+
+  @@index([orgId, status])
+  @@index([assigneeId, status])
+  @@index([inspectionId])
+}
+
+model ActionComment {
+  id         String   @id @default(cuid())
+  actionId   String
+  action     Action   @relation(fields: [actionId], references: [id], onDelete: Cascade)
+  authorId   String
+  author     User     @relation(fields: [authorId], references: [id])
+  authorName String
+  body       String
+  kind       String   @default("comment") // comment | status
+  createdAt  DateTime @default(now())
+
+  @@index([actionId])
+}
+
+// ---------------------------------------------------------------- notifications
+
+/// In-app notification. The delivery record is stored here regardless of which
+/// channels actually fired, so "was this person told?" is always answerable —
+/// including when email delivery is not configured (see src/lib/notify.ts).
+model Notification {
+  id     String @id @default(cuid())
+  orgId  String
+  org    Org    @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // ACTION_ASSIGNED | ACTION_DUE_SOON | ACTION_OVERDUE | ACTION_REJECTED
+  // | ACTION_VERIFIED | ACTION_COMMENT
+  type     String
+  title    String
+  body     String @default("")
+  severity String @default("info") // info | warning | critical
+
+  actionId     String?
+  action       Action?     @relation(fields: [actionId], references: [id], onDelete: Cascade)
+  inspectionId String?
+  inspection   Inspection? @relation(fields: [inspectionId], references: [id], onDelete: Cascade)
+  /// The checklist question that failed, when the notification came from an audit.
+  questionText String  @default("")
+  siteName     String  @default("")
+
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  /// Channels actually attempted, comma-separated (e.g. "inapp,email").
+  channels String @default("inapp")
+
+  @@index([userId, readAt])
+  @@index([orgId, createdAt])
+  @@index([actionId])
+}

@@ -1,0 +1,19 @@
+# Reguli comune monorepo. Fiecare subproiect are propriul .gitignore
+# cu regulile specifice (web/.gitignore, mobile/.gitignore).
+
+node_modules/
+.DS_Store
+
+# Nu comite niciodată secrete sau chei de semnare
+.env
+.env.local
+.env.*.local
+*.keystore
+*.jks
+*.p12
+keystore.properties
+
+# Baze de date locale
+*.db
+*.db-journal
+*.sqlite

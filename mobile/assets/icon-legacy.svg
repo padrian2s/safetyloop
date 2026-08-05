@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" width="192" height="192">
+  <!--
+    Iconița clasică (mipmap-*/ic_launcher.png), folosită pe Android sub API 26,
+    unde nu există iconițe adaptive. Aici fundalul face parte din imagine.
+  -->
+  <rect width="192" height="192" rx="42" fill="#0f766e"/>
+  <g fill="none" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M96 42 L144 60 v42 c0 29.2-20.2 53.6-48 60 -27.8-6.4-48-30.8-48-60 V60 Z"
+          stroke="#99f6e4" stroke-width="10"/>
+    <path d="M74 98 l16 16 32-36" stroke="#ffffff" stroke-width="13"/>
+  </g>
+</svg>

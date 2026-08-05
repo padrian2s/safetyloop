@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="108" height="108">
+  <!--
+    Stratul de prim-plan al iconiței adaptive Android.
+
+    Pânza este 108x108dp, dar lansatorul poate decupa până la un cerc de 72dp
+    în centru — restul este „zonă de siguranță" care poate dispărea. De aceea
+    scutul stă între 22 și 86, adică fix în interiorul cercului garantat.
+  -->
+  <g fill="none" stroke="#ffffff" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M54 24 L78 33 v21 c0 14.6-10.1 26.8-24 30 -13.9-3.2-24-15.4-24-30 V33 Z"
+          stroke-width="5"/>
+    <path d="M43 55 l8 8 16-18" stroke-width="6.5"/>
+  </g>
+</svg>

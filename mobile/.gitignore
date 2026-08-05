@@ -1,0 +1,36 @@
+node_modules/
+
+# Build output
+android/app/build/
+android/build/
+android/.gradle/
+android/captures/
+android/local.properties
+*.apk
+*.aab
+
+# Chei de semnare — NU comite niciodată aceste fișiere.
+# Dacă pierzi cheia de release, nu mai poți actualiza aplicația în Play Store.
+*.keystore
+*.jks
+keystore.properties
+
+# iOS
+ios/App/build/
+ios/App/Pods/
+ios/App/App.xcodeproj/project.xcworkspace/xcuserdata/
+ios/App/App.xcworkspace/xcuserdata/
+ios/App/CapApp-SPM/.build/
+*.xcuserdatad
+
+# Fișiere copiate automat de `cap sync`; se regenerează
+ios/App/App/public/
+ios/App/App/capacitor.config.json
+android/app/src/main/assets/public/
+android/app/src/main/assets/capacitor.config.json
+android/app/src/main/assets/capacitor.plugins.json
+android/capacitor-cordova-android-plugins/
+
+.DS_Store
+.idea/
+*.iml

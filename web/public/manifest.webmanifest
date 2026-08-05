@@ -1,0 +1,38 @@
+{
+  "name": "SafetyLoop — Inspecții și audituri",
+  "short_name": "SafetyLoop",
+  "description": "Inspecții, audituri și raportare HSEQ pentru mobil. Funcționează și fără conexiune.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b1120",
+  "theme_color": "#0f766e",
+  "categories": ["business", "productivity", "utilities"],
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-maskable.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Începe o inspecție",
+      "url": "/inspect/new",
+      "description": "Alege un șablon și pornește"
+    },
+    {
+      "name": "Acțiunile mele",
+      "url": "/actions",
+      "description": "Acțiuni corective alocate mie"
+    }
+  ]
+}

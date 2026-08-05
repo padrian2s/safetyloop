@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1200" width="1200" height="1200">
+  <!--
+    Ecranul de pornire. Pătrat intenționat: este scalat cu CENTER_CROP atât pe
+    portret cât și pe peisaj, deci logoul trebuie să rămână în centru indiferent
+    cât se decupează pe laterale.
+  -->
+  <rect width="1200" height="1200" fill="#0f766e"/>
+  <g transform="translate(600 560)" fill="none" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M0 -150 L150 -93 v133 c0 92.5-63.9 169.7-150 190 -86.1-20.3-150-97.5-150-190 v-133 Z"
+          stroke="#99f6e4" stroke-width="26"/>
+    <path d="M-52 27 l38 38 82-92" stroke="#ffffff" stroke-width="34"/>
+  </g>
+  <text x="600" y="880" text-anchor="middle"
+        font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+        font-size="76" font-weight="700" fill="#ffffff">SafetyLoop</text>
+  <text x="600" y="940" text-anchor="middle"
+        font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+        font-size="34" fill="#99f6e4">Inspecții și audituri</text>
+</svg>

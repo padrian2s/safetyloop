@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Fundalul iconiței adaptive (Android 8+). Verdele de brand SafetyLoop. -->
+    <color name="ic_launcher_background">#0F766E</color>
+</resources>

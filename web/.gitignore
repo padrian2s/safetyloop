@@ -1,0 +1,21 @@
+node_modules/
+.next/
+out/
+build/
+*.tsbuildinfo
+next-env.d.ts
+
+# environment — .env.example este versionat, .env nu
+.env
+.env.local
+.env.*.local
+
+# database
+prisma/dev.db
+prisma/dev.db-journal
+prisma/*.db
+prisma/migrations/dev/
+
+.DS_Store
+*.pem
+.vercel

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!--
+    Iconița iOS. Fără colțuri rotunjite și fără transparență: iOS aplică
+    singur masca, iar o iconiță deja rotunjită ar fi tăiată a doua oară.
+    Apple respinge iconițele cu canal alfa.
+  -->
+  <rect width="1024" height="1024" fill="#0f766e"/>
+  <g transform="translate(512 500)" fill="none" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M0 -230 L230 -143 v204 c0 142-98 260-230 292 -132-32-230-150-230-292 v-204 Z"
+          stroke="#99f6e4" stroke-width="40"/>
+    <path d="M-80 42 l58 58 126-142" stroke="#ffffff" stroke-width="52"/>
+  </g>
+</svg>
